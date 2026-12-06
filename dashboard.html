@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>세부사업 엑셀 인터랙티브 대시보드</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .dash-hero {
+      background: var(--color-lime);
+      padding: 36px 0 32px;
+      border-bottom: 2px solid var(--color-ink-dark);
+    }
+    .upload-zone {
+      background: var(--color-bg-white);
+      border: 2.5px dashed var(--color-ink-dark);
+      border-radius: var(--radius-card);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+    .upload-zone.is-dragover {
+      background: #FFF1F6;
+      border-color: var(--color-magenta);
+      transform: scale(1.01);
+    }
+    .upload-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .select-box {
+      padding: 10px 14px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--color-ink-dark);
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: var(--color-bg-white);
+      max-width: 280px;
+    }
+    .filter-bar {
+      position: sticky;
+      top: 70px;
+      z-index: 90;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--color-ink-dark);
+      padding: 16px 0;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .chip-btn .dot, .mini-legend-btn .dot, .stack-legend .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+    .kpi-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin: 26px 0;
+    }
+    .viz-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .viz-card {
+      background: var(--color-bg-white);
+      border: 2px solid var(--color-ink-dark);
+      border-radius: var(--radius-card);
+      padding: 22px;
+      position: relative;
+    }
+    .viz-card__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .viz-card__head h3 {
+      font-size: 1.15rem;
+    }
+    .vbar-grid {
+      display: grid;
+      gap: 14px;
+      align-items: end;
+      min-height: 220px;
+      padding-top: 16px;
+    }
+    .vbar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .vbar-pair {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 155px;
+    }
+    .vbar-rect {
+      width: 26px;
+      border-radius: 8px 8px 3px 3px;
+      transition: height 0.35s ease;
+    }
+    .vbar-rect.prev { background: #D1D5DB; }
+    .vbar-val { font-family: var(--font-display); font-size: 0.82rem; }
+    .vbar-label { font-size: 0.8rem; font-weight: 700; text-align: center; line-height: 1.25; }
+    .donut-layout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+    .mini-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-width: 180px;
+    }
+    .mini-legend-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--color-bg-surface);
+      font-size: 0.84rem;
+      text-align: left;
+    }
+    .mini-legend-btn:hover { background: #E5E7EB; }
+    .hbar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 340px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .hbar-row {
+      display: grid;
+      grid-template-columns: 190px 1fr 78px;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 0.84rem;
+    }
+    .hbar-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .hbar-track {
+      height: 14px;
+      background: var(--color-bg-surface);
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+    .hbar-fill {
+      height: 100%;
+      border-radius: 9999px;
+    }
+    .hbar-num {
+      text-align: right;
+      font-family: var(--font-display);
+      font-size: 0.84rem;
+    }
+    .div-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 76px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+      font-size: 0.83rem;
+    }
+    .div-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .div-bar-area {
+      display: grid;
+      grid-template-columns: 1fr 2px 1fr;
+      align-items: center;
+      height: 16px;
+    }
+    .div-side { display: flex; align-items: center; height: 100%; }
+    .div-side.left { justify-content: flex-end; }
+    .div-axis { width: 2px; height: 100%; background: var(--color-ink-dark); }
+    .div-fill { height: 12px; border-radius: 4px; }
+    .div-fill.pos { background: var(--color-magenta); }
+    .div-fill.neg { background: #2563EB; }
+    .div-val { text-align: right; font-family: var(--font-display); }
+    .div-val.up { color: var(--color-magenta); }
+    .div-val.down { color: #2563EB; }
+    .scatter-tooltip {
+      display: none;
+      position: absolute;
+      top: 56px;
+      right: 22px;
+      background: var(--color-ink-dark);
+      color: var(--color-bg-white);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      max-width: 280px;
+      pointer-events: none;
+    }
+    .heatmap-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      text-align: center;
+    }
+    .heatmap-table th, .heatmap-table td {
+      border: 1.5px solid #FFFFFF;
+      padding: 10px 8px;
+      border-radius: 6px;
+    }
+    .heatmap-table th {
+      background: var(--color-bg-surface);
+      font-family: var(--font-display);
+    }
+    .heatmap-table td.hm-row-title {
+      text-align: left;
+      font-weight: 700;
+      background: var(--color-bg-surface);
+    }
+    .stack-bar {
+      display: flex;
+      height: 28px;
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 2px solid var(--color-ink-dark);
+      margin-bottom: 12px;
+    }
+    .stack-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      font-size: 0.82rem;
+    }
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+    .data-table th[data-sort-key] {
+      cursor: pointer;
+      user-select: none;
+    }
+    .data-table th[data-sort-key]:hover {
+      color: var(--color-magenta);
+    }
+    .empty-msg {
+      text-align: center;
+      color: var(--color-ink-muted);
+      padding: 40px 10px;
+    }
+    @media (max-width: 1024px) {
+      .kpi-grid-5, .viz-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .kpi-grid-5, .viz-grid-2 { grid-template-columns: 1fr; }
+      .hbar-row, .div-row { grid-template-columns: 120px 1fr 64px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-nav">
+    <div class="container site-nav__inner">
+      <a href="./index.html" class="site-nav__brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>EXCEL BUDGET DASHBOARD</span>
+      </a>
+      <nav class="site-nav__links">
+        <a href="./index.html">요약 리포트 페이지</a>
+        <a href="#kpiSection">핵심 KPI</a>
+        <a href="#chartsSection">시각화 차트</a>
+        <a href="#tableSection">상세 데이터</a>
+      </nav>
+      <button type="button" id="btnExportCsv" class="pill-btn pill-btn--magenta">
+        필터 결과 CSV 저장
+      </button>
+    </div>
+  </header>
+
+  <!-- Excel Upload Hero -->
+  <section class="dash-hero">
+    <div class="container">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+        <div>
+          <span class="pill-badge" style="background:#111111; color:#FFFFFF; margin-bottom:6px;">XLSX / XLS INTERACTIVE ANALYTICS</span>
+          <h1 style="font-size:clamp(1.6rem, 3vw, 2.3rem);">세부사업 예산 엑셀 대시보드</h1>
+        </div>
+        <div class="pill-badge" style="background:#FFFFFF; border:1.5px solid #111111;" id="dataSourceLabel">
+          데이터 로딩 중...
+        </div>
+      </div>
+
+      <div id="dropZone" class="upload-zone">
+        <div>
+          <strong style="font-family:var(--font-display); font-size:1.05rem;">엑셀 파일(.xlsx, .xls)을 여기에 드래그하거나 선택하세요</strong>
+          <p style="font-size:0.86rem; color:#666666; margin-top:4px;">
+            컬럼 구조: 연번 · 투자중점 · 중점추진과제 · 주요사업명 · 구분 · '26년 당초 · '27년 변경 · 증감액 · 증감률 · 주요 내용 · 출처
+          </p>
+        </div>
+        <div class="upload-controls">
+          <label class="pill-btn pill-btn--dark" style="cursor:pointer;">
+            엑셀 파일 열기
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" hidden />
+          </label>
+          <select id="sheetSelect" class="select-box" disabled aria-label="시트 선택">
+            <option value="default">세부사업_목록 (기본 샘플)</option>
+          </select>
+          <button type="button" id="btnLoadSample" class="pill-btn pill-btn--outline">기본 샘플 복원</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sticky Filter Bar -->
+  <section class="filter-bar" aria-label="대시보드 필터">
+    <div class="container">
+      <div class="filter-row">
+        <select id="filterFocus" class="select-box" aria-label="투자중점 필터"></select>
+        <select id="filterTask" class="select-box" aria-label="중점추진과제 필터"></select>
+        <input type="search" id="filterSearch" class="search-input" placeholder="사업명·주요내용·출처 검색..." aria-label="검색어 필터" />
+        <button type="button" id="btnResetFilters" class="chip-btn">필터 초기화</button>
+        <span id="filterStatusText" style="font-size:0.86rem; font-weight:700; color:var(--color-magenta); margin-left:auto;"></span>
+      </div>
+      <div id="gubunFilterChips" class="filter-row" style="margin-bottom:0;"></div>
+    </div>
+  </section>
+
+  <!-- Main Dashboard -->
+  <main class="container" style="padding-bottom:64px;">
+    <!-- KPIs -->
+    <section id="kpiSection" class="kpi-grid-5">
+      <div class="kpi-card">
+        <div class="kpi-card__bar" style="background:#111111;"></div>
+        <div class="kpi-card__label">필터된 사업 수</div>
+        <div class="kpi-card__value" id="kpiCount">0건</div>
+        <span class="kpi-card__delta" id="kpiCountSub">-</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__bar" style="background:#5CB8F6;"></div>
+        <div class="kpi-card__label">'26년 당초 합계</div>
+        <div class="kpi-card__value" id="kpiB26">0억</div>
+        <span class="kpi-card__delta">기준 연도 예산</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__bar" style="background:#E3236B;"></div>
+        <div class="kpi-card__label">'27년 변경 합계</div>
+        <div class="kpi-card__value" id="kpiB27">0억</div>
+        <span class="kpi-card__delta">목표 연도 예산</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__bar" style="background:#D4F33A;"></div>
+        <div class="kpi-card__label">순증감액</div>
+        <div class="kpi-card__value" id="kpiDiff">0억</div>
+        <span class="kpi-card__delta" id="kpiRate">전년 대비 0%</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__bar" style="background:#29B6A8;"></div>
+        <div class="kpi-card__label">신규 사업 비중</div>
+        <div class="kpi-card__value" id="kpiNew">0건</div>
+        <span class="kpi-card__delta" id="kpiNewSub">0%</span>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section id="chartsSection">
+      <div class="viz-grid-2">
+        <div class="viz-card">
+          <div class="viz-card__head">
+            <h3>1. 투자중점별 '26년 vs '27년 예산 비교</h3>
+            <small style="color:#666;">막대 클릭 시 해당 투자중점 필터</small>
+          </div>
+          <div id="focusBarChart"></div>
+        </div>
+
+        <div class="viz-card">
+          <div class="viz-card__head">
+            <h3>2. 구분별 비중 도넛 차트</h3>
+            <div class="tab-group" style="margin-bottom:0;">
+              <button type="button" class="tab-btn is-active" data-donut-metric="count">건수</button>
+              <button type="button" class="tab-btn" data-donut-metric="budget">예산(억)</button>
+            </div>
+          </div>
+          <div class="donut-layout">
+            <svg id="gubunDonutSvg" width="230" height="230" viewBox="0 0 230 230">
+              <text id="donutCenterLabel" x="115" y="108" text-anchor="middle" font-size="12" fill="#666">총 사업수</text>
+              <text id="donutCenterVal" x="115" y="130" text-anchor="middle" font-family="BusanDandiGothic, sans-serif" font-size="16" fill="#111">0</text>
+            </svg>
+            <div id="gubunDonutLegend" class="mini-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="viz-grid-2">
+        <div class="viz-card">
+          <div class="viz-card__head">
+            <h3>3. 중점추진과제별 예산 랭킹</h3>
+            <div class="tab-group" style="margin-bottom:0;">
+              <button type="button" class="tab-btn is-active" data-task-sort="b27">'27년 예산순</button>
+              <button type="button" class="tab-btn" data-task-sort="diff">증감액순</button>
+            </div>
+          </div>
+          <div id="taskRankingChart" class="hbar-list"></div>
+        </div>
+
+        <div class="viz-card">
+          <div class="viz-card__head">
+            <h3>4. 예산 증액 Top 6 & 감액 사업</h3>
+            <small style="color:#666;">전년 대비 증감액(억원)</small>
+          </div>
+          <div id="divergingChart"></div>
+        </div>
+      </div>
+
+      <div class="viz-grid-2">
+        <div class="viz-card">
+          <div class="viz-card__head">
+            <h3>5. 사업 규모('27년) × 증감률(%) 분포도</h3>
+            <small style="color:#666;">점 위에 마우스를 올려 상세 확인</small>
+          </div>
+          <div id="scatterTooltip" class="scatter-tooltip"></div>
+          <svg id="scatterSvg" viewBox="0 0 540 260" style="width:100%; height:auto; display:block;"></svg>
+        </div>
+
+        <div class="viz-card">
+          <div class="viz-card__head">
+            <h3>6. 투자중점 × 구분 교차 히트맵</h3>
+            <small style="color:#666;">건수 및 '27년 예산 합계</small>
+          </div>
+          <div id="heatmapMatrix" style="overflow-x:auto;"></div>
+        </div>
+      </div>
+
+      <div class="viz-card" style="margin-bottom:24px;">
+        <div class="viz-card__head">
+          <h3>7. 상위 8개 주요사업 예산 점유율</h3>
+          <small style="color:#666;">필터된 전체 예산 대비 비중</small>
+        </div>
+        <div id="topShareWrap"></div>
+      </div>
+    </section>
+
+    <!-- Detail Table -->
+    <section id="tableSection" class="viz-card">
+      <div class="viz-card__head">
+        <h3>세부사업 전체 목록 (컬럼 클릭 시 정렬)</h3>
+        <small style="color:#666;">단위: 억 원</small>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="num" data-sort-key="seq">연번 ↕</th>
+              <th>투자중점</th>
+              <th>중점추진과제</th>
+              <th>주요사업명</th>
+              <th>구분</th>
+              <th class="num" data-sort-key="b26">'26년 당초 ↕</th>
+              <th class="num" data-sort-key="b27">'27년 변경 ↕</th>
+              <th class="num" data-sort-key="diff">증감액 ↕</th>
+              <th class="num" data-sort-key="rate">증감률 ↕</th>
+              <th>주요 내용 / 출처</th>
+            </tr>
+          </thead>
+          <tbody id="detailTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="./xlsx.full.min.js"></script>
+  <script src="./sample_data.js"></script>
+  <script src="./dashboard.js"></script>
+</body>
+</html>
